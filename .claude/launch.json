@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "stock-officemed", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "5510", "--directory", "C:/Project_DEV/Stock-OfficeMed"], "port": 5510 }
+  ]
+}

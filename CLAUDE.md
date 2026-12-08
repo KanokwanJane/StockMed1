@@ -1,0 +1,22 @@
+# CLAUDE.md — Stock OfficeMed (คลังวัสดุสำนักงาน OPD MED1)
+
+Single-file web app: ทุกอย่างอยู่ใน `index.html` (HTML + CSS + JS) — deploy บน GitHub Pages
+ไม่มี build step, ไม่มี backend ห้ามแยกไฟล์ JS/CSS ออกไป (spec กำหนดให้เป็นไฟล์เดียว)
+
+## โครงสร้างใน index.html
+
+- `const CATALOG = [...]` — ข้อมูลวัสดุจากแคตตาล็อกหน้า 5–51: `[รหัส, ชื่อ, หมวดหมู่ย่อย, หน่วยนับ, หน้า]`
+  (ดึงจาก PDF "แคตตาล็อกสินค้าวัสดุ-5-74.pdf" — PDF หน้า 1 = แคตตาล็อกหน้า 5)
+- state `S` เก็บใน localStorage key `opdmed1-stock-v1` และสำรองใน IndexedDB `opdmed1-stock` (store `kv`)
+  รูปที่ครอปจาก PDF อยู่ใน IndexedDB store `images` (key = รหัสพัสดุ)
+- `QR` — QR encoder pure JS (byte mode, ECC M) ห้ามเปลี่ยนไปใช้ CDN
+- `DRAW` + `KIND_RULES` — ภาพ SVG แต่ละประเภท เลือกตาม regex ของชื่อ (ลำดับใน `KIND_RULES` สำคัญ)
+- `SYN` — คำพ้องสำหรับ smart search
+- ตัวถอด QR: `BarcodeDetector` → `jsQR` (CDN) แบบ multi-scale + ปรับคอนทราสต์
+
+## กฎ
+
+- ยอดคงเหลือ/จุดสั่งซื้อเริ่มต้นเป็นค่าตัวอย่าง (hash จากรหัส) ไม่ใช่ข้อมูลจริง
+- ถ้าเปลี่ยนโครง state ให้ปรับ `normalizeState()` ให้ข้อมูลเก่าใน localStorage ยังโหลดได้
+- escape ข้อความผู้ใช้ด้วย `esc()` ทุกครั้งที่ใส่ใน innerHTML
+- ทดสอบ: `python -m http.server 5510` แล้วเปิด http://localhost:5510 (กล้อง/IndexedDB ใช้ไม่ได้บน file://)
