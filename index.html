@@ -125,6 +125,12 @@ label.f>.in{color:var(--text);font-size:15px}
 
 /* modal */
 #mItem{z-index:70}
+#cntTable td{vertical-align:middle}
+#cntTable .c-sub{display:none}
+@media(max-width:700px){#cntTable .c-code,#cntTable .c-unit,#cntTable .mini-img{display:none}#cntTable .c-sub{display:block}#cntTable td,#cntTable th{padding:6px 4px}#cntTable input[data-f="qty"]{width:64px!important}#cntTable input[data-f="min"]{width:52px!important}}
+#cntTable input.in{padding:5px 8px;text-align:right}
+#cntTable tr.diff td{background:color-mix(in srgb,var(--low) 10%,transparent)}
+#countBanner{margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--low);background:color-mix(in srgb,var(--low) 8%,transparent);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .modal{position:fixed;inset:0;background:rgba(20,30,45,.4);z-index:60;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
 .modal.open{display:flex}
 .sheet{background:var(--cream-2);width:100%;max-width:760px;max-height:94vh;overflow-y:auto;border-radius:26px 26px 0 0;padding:16px 18px 24px;box-shadow:0 -10px 30px rgba(0,0,0,.15);animation:up .25s}
@@ -296,10 +302,12 @@ pre.code{background:#1f2933;color:#e6edf5;border-radius:14px;padding:12px;overfl
       <div class="row">
         <label class="row small" style="gap:6px;cursor:pointer"><input type="checkbox" id="toggleQR"> แสดง QR บนการ์ด</label>
         <button class="btn ghost sm" id="btnClear">🧹 ล้างตัวกรอง</button>
+        <button class="btn lav sm" data-open-count>📋 ตรวจนับสต็อก</button>
         <button class="btn lav sm" data-open-import>📥 นำเข้าใบรับเข้า</button>
         <button class="btn mint sm" id="btnAdd">➕ เพิ่มรายการ</button>
       </div>
     </div>
+    <div id="countBanner" class="hidden"></div>
     <div class="grid" id="grid"></div>
   </section>
 
@@ -384,7 +392,12 @@ pre.code{background:#1f2933;color:#e6edf5;border-radius:14px;padding:12px;overfl
   <section class="view" id="view-settings">
     <div class="sec-title"><h2>⚙️ ตั้งค่า</h2></div>
     <div class="two">
-      <div class="panel">
+      <div class="panel" id="countPanel">
+        <h3 style="margin-top:0">📋 ตรวจนับสต็อก</h3>
+        <p class="muted small" style="margin-top:0">อัปเดตยอดคงเหลือให้ตรงกับของจริง (ควรทำก่อนเริ่มใช้งาน และทุกครั้งที่ตรวจนับประจำเดือน) · ตรวจนับล่าสุด: <b id="sLastCount">ยังไม่เคย</b></p>
+        <button class="btn pink" data-open-count>📋 เปิดหน้าตรวจนับ</button>
+      </div>
+      <div class="panel" id="emailPanel">
         <h3 style="margin-top:0">📧 แจ้งเตือนอีเมลเมื่อสินค้าใกล้หมด</h3>
         <div class="form-grid">
           <label class="f" style="grid-column:1/-1">อีเมลผู้รับ<input class="in" id="sEmail" type="email"></label>
@@ -430,7 +443,7 @@ pre.code{background:#1f2933;color:#e6edf5;border-radius:14px;padding:12px;overfl
           <button class="btn ghost sm" id="btnStockCSV">⬇️ สต็อกทั้งหมด CSV</button>
           <button class="btn danger sm" id="btnReset">♻️ รีเซ็ตกลับเป็นค่าเริ่มต้นทั้งหมด</button>
         </div>
-        <p class="muted small">ยอดคงเหลือเริ่มต้นและจุดสั่งซื้อในค่าเริ่มต้นเป็นตัวเลขตัวอย่าง (แคตตาล็อกไม่มีข้อมูลนี้) แก้ได้ที่ปุ่ม ✏️ บนการ์ดสินค้า</p>
+        <p class="muted small">ยอดคงเหลือเริ่มต้นและจุดสั่งซื้อในค่าเริ่มต้นเป็นตัวเลขตัวอย่าง (แคตตาล็อกไม่มีข้อมูลนี้) ใช้ 📋 ตรวจนับสต็อก เพื่อใส่ยอดจริงทีละหลายรายการ หรือแก้ทีละรายการที่ปุ่ม ✏️ บนการ์ดสินค้า</p>
       </div>
     </div>
   </section>
@@ -448,6 +461,7 @@ pre.code{background:#1f2933;color:#e6edf5;border-radius:14px;padding:12px;overfl
   <button data-tab="alerts">📧 แจ้งเตือนอีเมล <span class="dot hidden" data-alert-dot></span></button>
   <button data-tab="images">🖼️ รูปจาก PDF</button>
   <button data-open-import>📥 นำเข้าใบรับเข้า</button>
+  <button data-open-count>📋 ตรวจนับสต็อก</button>
   <button data-tab="settings">⚙️ ตั้งค่า</button>
 </div>
 
@@ -580,6 +594,35 @@ pre.code{background:#1f2933;color:#e6edf5;border-radius:14px;padding:12px;overfl
   </div>
 </div>
 
+<!-- ===== STOCKTAKE MODAL (ตรวจนับ/อัปเดตยอดคงเหลือให้เป็นปัจจุบัน) ===== -->
+<div class="modal" id="mCount">
+  <div class="sheet" style="max-width:1000px">
+    <div class="sheet-h"><h2>📋 ตรวจนับสต็อก — อัปเดตยอดคงเหลือ</h2><button class="icon-btn" data-close>✕</button></div>
+    <p class="muted small" style="margin-top:-6px">กรอก <b>ยอดนับได้</b> เฉพาะรายการที่นับแล้ว (ช่องว่าง = ไม่เปลี่ยน) และแก้ <b>จุดสั่งซื้อ</b> ได้ในตารางเดียวกัน · ที่กรอกไว้จะเก็บเป็นฉบับร่างอัตโนมัติ ปิดแล้วกลับมานับต่อได้ · กดบันทึกเมื่อนับเสร็จ</p>
+    <div class="row">
+      <input class="in grow" id="cntQ" type="search" placeholder="กรองรายการ (คำค้นแบบเดียวกับหน้าสต็อก)">
+      <select class="in" id="cntCat"></select>
+      <select class="in" id="cntShow"><option value="">แสดง: ทั้งหมด</option><option value="todo">ยังไม่ได้นับ</option><option value="done">กรอกแล้ว</option><option value="diff">ยอดต่างจากระบบ</option></select>
+    </div>
+    <div class="row small" style="margin-top:8px">
+      <button class="btn ghost sm" id="cntTemplate">⬇️ แบบฟอร์มนับ (CSV)</button>
+      <label class="btn ghost sm">⬆️ นำเข้ายอดนับจาก CSV / Excel<input type="file" id="cntFile" accept=".csv,.xlsx,.xls,text/csv" hidden></label>
+      <button class="btn ghost sm" id="cntFillSys">= ใช้ยอดในระบบกับรายการที่ยังไม่นับ</button>
+      <button class="btn ghost sm" id="cntClear">ล้างฉบับร่าง</button>
+    </div>
+    <div class="tbl-wrap" style="max-height:52vh;overflow:auto;margin-top:10px"><table class="t" id="cntTable"></table></div>
+    <div class="row" style="margin-top:12px;justify-content:space-between">
+      <span class="small" id="cntSum"></span>
+      <div class="row">
+        <label class="f" style="min-width:160px">ผู้ตรวจนับ<input class="in" id="cntBy"></label>
+        <label class="row small" style="gap:6px"><input type="checkbox" id="cntZero"> รายการที่ไม่ได้กรอก ตั้งเป็น 0</label>
+        <button class="btn pink big" id="cntSave">💾 บันทึกยอดตรวจนับ</button>
+      </div>
+    </div>
+    <details style="margin-top:16px"><summary class="small">🗂️ ประวัติการตรวจนับ (<span id="cntHistCount">0</span>)</summary><div id="cntHist" style="margin-top:8px"></div></details>
+  </div>
+</div>
+
 <!-- ===== QR MODAL ===== -->
 <div class="modal" id="mQR">
   <div class="sheet narrow">
@@ -605,6 +648,8 @@ pre.code{background:#1f2933;color:#e6edf5;border-radius:14px;padding:12px;overfl
 const CATALOG = [["4180000191","กระดาษ A4 80 แกรม (สีเขียว)","กระดาษสี","500 แผ่น/รีม",5],["4180000192","กระดาษ A4 80 แกรม (สีชมพู)","กระดาษสี","500 แผ่น/รีม",5],["4180000194","กระดาษ A4 80 แกรม (สีม่วง)","กระดาษสี","500 แผ่น/รีม",5],["4180000195","กระดาษ A4 80 แกรม (สีส้ม)","กระดาษสี","500 แผ่น/รีม",5],["4180000193","กระดาษ A4 80 แกรม (สีฟ้า)","กระดาษสี","500 แผ่น/รีม",5],["4180000196","กระดาษ A4 80 แกรม (สีเหลือง)","กระดาษสี","500 แผ่น/รีม",5],["4180000197","กระดาษ A4 120 แกรม (สีขาว)","กระดาษสี","250 แผ่น/แพ็ค",6],["4180000198","กระดาษ A4 120 แกรม (สีเขียว)","กระดาษสี","250 แผ่น/แพ็ค",6],["4180000200","กระดาษ A4 120 แกรม (สีฟ้า)","กระดาษสี","250 แผ่น/แพ็ค",6],["4180000201","กระดาษ A4 120 แกรม (สีม่วง)","กระดาษสี","250 แผ่น/แพ็ค",6],["4180000199","กระดาษ A4 120 แกรม (สีชมพู)","กระดาษสี","250 แผ่น/แพ็ค",6],["4180000202","กระดาษ A4 120 แกรม (สีส้ม)","กระดาษสี","250 แผ่น/แพ็ค",6],["4180000203","กระดาษ A4 120 แกรม (สีเหลือง)","กระดาษสี","250 แผ่น/แพ็ค",7],["4180000204","กระดาษ A4 180 แกรม (สีเขียว)","กระดาษสี","200 แผ่น/แพ็ค",7],["4180000206","กระดาษ A4 120 แกรม (สีฟ้า)","กระดาษสี","200 แผ่น/แพ็ค",7],["4180000186","กระดาษ A4 180 แกรม (สีขาว)","กระดาษสี","200 แผ่น/แพ็ค",7],["4180000205","กระดาษ A4 180 แกรม (สีชมพู)","กระดาษสี","200 แผ่น/แพ็ค",7],["4180000272","กระดาษ A4 180 แกรม (สีส้ม)","กระดาษสี","200 แผ่น/แพ็ค",7],["4180000163","สมุดทะเบียนรับ ขนาด A4","สมุด","เล่ม",8],["4180000164","สมุดทะเบียนส่ง ขนาด A4","สมุด","เล่ม",8],["4180000165","สมุดปกแข็งมุมมัน (ไม่ตีเส้น)","สมุด","เล่ม",8],["4180000166","สมุดบัญชีปกแข็งมุมมัน 5/50 (3ช่อง)","สมุด","เล่ม",8],["4180000162","สมุดปกอ่อน","สมุด","เล่ม",8],["4180000351","บัตร OPD Card ขนาด A5","สมุด","เล่ม",8],["4180000211","กระดาษสติ๊กเกอร์ ขนาด A4 (สีใส)","สติ๊กเกอร์/ป้าย","50 แผ่น/แพ็ค",9],["4180000212","กระดาษสติ๊กเกอร์ แบบด้าน ขนาด A4 (สีขาว)","สติ๊กเกอร์/ป้าย","เล่ม",9],["4180000214","กระดาษสติ๊กเกอร์ แบบด้าน ขนาด A4 (สีส้ม)","สติ๊กเกอร์/ป้าย","เล่ม",9],["4180000213","กระดาษสติ๊กเกอร์ แบบด้าน ขนาด A4 (สีฟ้า)","สติ๊กเกอร์/ป้าย","เล่ม",9],["4180000219","ป้ายสติ๊กเกอร์ A10","สติ๊กเกอร์/ป้าย","15 แผ่น/แพ็ค",10],["4180000220","ป้ายสติ๊กเกอร์ A12","สติ๊กเกอร์/ป้าย","15 แผ่น/แพ็ค",10],["4180000221","ป้ายสติ๊กเกอร์ A16","สติ๊กเกอร์/ป้าย","15 แผ่น/แพ็ค",10],["4180000218","ป้ายสติ๊กเกอร์ A4","สติ๊กเกอร์/ป้าย","15 แผ่น/แพ็ค",10],["4180000169","กระดาษสัญลักษณ์ ววจ. กึ่งกลาง (ไทย)","กระดาษสัญลักษณ์","500 แผ่น/รีม",11],["4180000170","กระดาษสัญลักษณ์ ววจ. กึ่งกลาง (อังกฤษ)","กระดาษสัญลักษณ์","500 แผ่น/รีม",11],["4180000316","กระดาษสัญลักษณ์ รจภ. กึ่งกลาง (อังกฤษ)","กระดาษสัญลักษณ์","500 แผ่น/รีม",11],["4180000172","กระดาษสัญลักษณ์ รพ. กึ่งกลาง (ไทย)","กระดาษสัญลักษณ์","500 แผ่น/รีม",11],["4180000171","กระดาษสัญลักษณ์ รจภ. กึ่งกลาง (ไทย)","กระดาษสัญลักษณ์","500 แผ่น/รีม",11],["4180000174","กระดาษสัญลักษณ์ ววจ. ชิดซ้าย (ไทย)","กระดาษสัญลักษณ์","500 แผ่น/รีม",11],["4180000175","กระดาษสัญลักษณ์ ววจ. ชิดซ้าย (อังกฤษ)","กระดาษสัญลักษณ์","500 แผ่น/รีม",12],["4180000176","กระดาษสัญลักษณ์ รจภ. ชิดซ้าย (ไทย)","กระดาษสัญลักษณ์","500 แผ่น/รีม",12],["4180000178","กระดาษสัญลักษณ์ รพ. ชิดซ้าย (ไทย)","กระดาษสัญลักษณ์","500 แผ่น/รีม",12],["4180000179","กระดาษสัญลักษณ์ รพ. ชิดซ้าย (อังกฤษ)","กระดาษสัญลักษณ์","500 แผ่น/รีม",12],["4180000177","กระดาษสัญลักษณ์ รจภ. ชิดซ้าย (อังกฤษ)","กระดาษสัญลักษณ์","500 แผ่น/รีม",12],["4180000015","ปากกาเคมี ไวท์บอร์ด (สีน้ำเงิน)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",13],["4180000016","ปากกาเคมี ไวท์บอร์ด (สีดำ)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",13],["4180000017","ปากกาเคมี ไวท์บอร์ด (สีแดง)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",13],["4180000018","ปากกาเคมี 2 หัว ลบไม่ได้ (สีดำ)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",13],["4180000019","ปากกาเคมี 2 หัว ลบไม่ได้ (สีแดง)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",13],["4180000027","ปากกาเคมี 2 หัว ลบไม่ได้ (สีน้ำเงิน)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",13],["4180000022","ปากกามาร์คเกอร์ สีดำ EK 700","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",13],["4180000023","ปากกามาร์คเกอร์ สีแดง EK 700","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",13],["4180000024","ปากกาเคมี Permanent 2 หัว (สีน้ำเงิน)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",14],["4180000025","ปากกาเคมี Permanent 2 หัว (สีดำ)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",14],["4180000026","ปากกาเคมี Permanent 2 หัว (สีแดง)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",14],["4180000318","ปากกาเคมี STAEDLE (4 สี)","เครื่องเขียน","4 แท่ง/แพ็ค",14],["4180000031","ปากกาลูกลื่น (สีดำ)","เครื่องเขียน","1 ด้าม หรือ 50 ด้าม/แพ็ค",14],["4180000032","ปากกาลูกลื่น (สีแดง)","เครื่องเขียน","1 ด้าม หรือ 50 ด้าม/แพ็ค",14],["4180000033","ปากกาลูกลื่น (สีน้ำเงิน)","เครื่องเขียน","1 ด้าม หรือ 50 ด้าม/แพ็ค",14],["4180000028","ปากกาเน้นข้อความ 1 หัว (สีชมพู)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",14],["4180000029","ปากกาเน้นข้อความ 1 หัว (สีส้ม)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",14],["4180000030","ปากกาเน้นข้อความ 1 หัว (สีเหลือง)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",14],["4180000289","ปากกาเน้นข้อความ 1 หัว (สีเขียว)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",14],["4180000290","ปากกาเน้นข้อความ 1 หัว (สีฟ้า)","เครื่องเขียน","1 ด้าม หรือ 12 ด้าม/แพ็ค",14],["4180000034","ดินสอ 2B","เครื่องเขียน","1 แท่ง หรือ 12 แท่ง/แพ็ค",15],["4180000035","ไม้บรรทัด (พลาสติก) ขนาด 12 นิ้ว","เครื่องเขียน","อัน",15],["4180000037","ยางลบดินสอ","เครื่องเขียน","ก้อน",15],["4180000149","กบเหลาดินสอ (พกพา)","เครื่องเขียน","เครื่อง",15],["4180000036","ไม้บรรทัด (เหล็ก) ขนาด 12 นิ้ว","เครื่องเขียน","อัน",15],["4180000232","เครื่องเหลาดินสอ (ตั้งโต๊ะ)","เครื่องเขียน","เครื่อง",15],["4180000190","กระดาษถ่ายเอกสาร F14 80 แกรม","กระดาษถ่ายเอกสาร","500 แผ่น/รีม",16],["4180000187","กระดาษถ่ายเอกสาร A5 70 แกรม","กระดาษถ่ายเอกสาร","500 แผ่น/รีม",16],["4180000189","กระดาษถ่ายเอกสาร A4 80 แกรม","กระดาษถ่ายเอกสาร","500 แผ่น/รีม",16],["4180000188","กระดาษถ่ายเอกสาร A3 80 แกรม","กระดาษถ่ายเอกสาร","500 แผ่น/รีม",16],["4180000005","แฟ้มกระเป๋า (รจภ.)","แฟ้ม","30 แฟ้ม/แพ็ค",17],["4180000006","แฟ้มเสนอเซ็นต์","แฟ้ม","แฟ้ม",17],["4180000004","แฟ้มกระเป๋า (รพ.)","แฟ้ม","30 แฟ้ม/แพ็ค",17],["4180000001","แฟ้มกระดาษ (รพ.)","แฟ้ม","100 แฟ้ม/แพ็ค",17],["4180000003","แฟ้มกระเป๋า (ววจ.)","แฟ้ม","30 แฟ้ม/แพ็ค",17],["4180000002","แฟ้มกระดาษ (รจภ.)","แฟ้ม","50 แฟ้ม/แพ็ค",17],["4180000011","แฟ้มเอกสารก้านยก A5 ขนาด 3 นิ้ว No.121","แฟ้ม","แฟ้ม",18],["4180000012","แฟ้มเอกสาร แบบเจาะ A5 ขนาด 1 นิ้ว No.212","แฟ้ม","แฟ้ม",18],["4180000010","แฟ้มเอกสารแบบก้านยก ขนาด 3 นิ้ว No.120","แฟ้ม","แฟ้ม",18],["4180000007","แฟ้มโชว์เอกสาร 3 ห่วง ขนาด A4","แฟ้ม","แฟ้ม",18],["4180000009","แฟ้มเอกสารแบบก้านยก ขนาด 2 นิ้ว No.125","แฟ้ม","แฟ้ม",18],["4180000008","แฟ้มพลาสติกใสแบบซอง","แฟ้ม","แพ็ค/12 ซอง",18],["4180000168","แฟ้มกล่าวรายงานปกหนัง รจภ. (อังกฤษ)","แฟ้ม","แฟ้ม",19],["4180000013","แฟ้มพลาสติก 2 ห่วง ขนาด 1 No.210","แฟ้ม","แฟ้ม",19],["4180000167","แฟ้มกล่าวรายงานปกหนัง รจภ. (ไทย)","แฟ้ม","แฟ้ม",19],["4180000014","แฟ้มเอกสาร 1 นิ้ว แบบหนีบ","แฟ้ม","แฟ้ม",19],["4180000042","ซองจดหมาย 9x4 นิ้ว ววจ. (อังกฤษ)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",20],["4180000039","ซองจดหมายสีขาว 9/125","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",20],["4180000041","ซองจดหมาย 9x4 นิ้ว ววจ. (ไทย)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",20],["4180000040","ซองจดหมายสีขาว (หน้าต่าง) 9/125","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",20],["4180000043","ซองจดหมาย 9x4 นิ้ว รจภ. (อังกฤษ)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",20],["4180000044","ซองจดหมาย 9x4 นิ้ว รจภ. (ไทย)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",20],["4180000045","ซองจดหมาย 9x4 นิ้ว รพ. (ไทย)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",21],["4180000046","ซองจดหมาย 9x4 นิ้ว รพ. (อังกฤษ)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",21],["4180000047","ซองเอกสารสีน้ำตาล ขนาด A4","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",21],["4180000049","ซองเอกสารสีน้ำตาล ขนาด A5","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",21],["4180000048","ซองเอกสารสีน้ำตาล ขนาด A4 ขยายข้าง","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",21],["4180000050","ซองเอกสารสีน้ำตาล F14 ขยายข้าง","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",21],["4180000051","ซองเอกสารสีน้ำตาล F14 ไม่ขยายข้าง","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",22],["4180000053","ซองเอกสาร ขนาด A4 ววจ. (ไทย)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",22],["4180000054","ซองเอกสาร ขนาด A4 ววจ. (อังกฤษ)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",22],["4180000058","ซองเอกสาร ขนาด A4 รจภ. (อังกฤษ)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",22],["4180000057","ซองเอกสาร ขนาด A4 รจภ. (ไทย)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",22],["4180000059","ซองเอกสาร ขนาด A4 รจภ. (ไทย) ขยายข้าง","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",22],["4180000063","ซองเอกสาร ขนาด A4 รพ. (ไทย) ขยายข้าง","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",23],["4180000116","ซองพลาสติก (เติมแฟ้ม โชว์เอกสาร)","ซองจดหมาย/ซองเอกสาร","20 ซอง/แพ็ค",23],["4180000061","ซองเอกสาร ขนาด A4 รพ. (ไทย)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",23],["4180000062","ซองเอกสาร ขนาด A4 รพ. (อังกฤษ)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",23],["4180000067","ซองเอกสาร ขนาด A5 รพ. (ไทย)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",23],["4180000352","ซองพลาสติกใส่บัตร (พร้อมคลิปหนีบ)","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",24],["4180000068","ซองพลาสติกใส่บัตร","ซองจดหมาย/ซองเอกสาร","50 ซอง/แพ็ค",24],["4180000072","เทปกาว 2 หน้า แบบบาง 12 mm.","เทปกาว","ม้วน",25],["4180000069","เทปกาวใส แกน 1 นิ้ว","เทปกาว","1 ม้วน หรือ 6 ม้วน/แพ็ค",25],["4180000071","เทปติดกล่อง OPP","เทปกาว","1 ม้วน หรือ 6 ม้วน/แพ็ค",25],["4180000070","เทปกาวใส แกน 3 นิ้ว","เทปกาว","1 ม้วน หรือ 8 ม้วน/แพ็ค",25],["4180000073","เทปกาว 2 หน้า แบบบาง 18 mm.","เทปกาว","ม้วน",25],["4180000074","เทปกาวโฟม 2 หน้า","เทปกาว","ม้วน",25],["4180000075","เทปกาวผ้า ขนาด 1.5 นิ้ว สีเขียว","เทปกาว","ม้วน",26],["4180000076","เทปกาวผ้า ขนาด 1.5 นิ้ว สีดำ","เทปกาว","ม้วน",26],["4180000077","เทปกาวผ้า ขนาด 1.5 นิ้ว สีแดง","เทปกาว","ม้วน",26],["4180000078","เทปกาวผ้า ขนาด 1.5 นิ้ว สีน้ำเงิน","เทปกาว","ม้วน",26],["4180000079","เทปกาวผ้า ขนาด 1.5 นิ้ว สีเหลือง","เทปกาว","ม้วน",26],["4180000080","เทปกาวผ้า ขนาด 2 นิ้ว สีเขียว","เทปกาว","ม้วน",27],["4180000081","เทปกาวผ้า ขนาด 2 นิ้ว สีดำ","เทปกาว","ม้วน",27],["4180000082","เทปกาวผ้า ขนาด 2 นิ้ว สีแดง","เทปกาว","ม้วน",27],["4180000083","เทปกาวผ้า ขนาด 2 นิ้ว สีน้ำเงิน","เทปกาว","ม้วน",27],["4180000084","เทปกาวผ้า ขนาด 2 นิ้ว สีเหลือง","เทปกาว","ม้วน",27],["4180000085","เทปกาวผ้า ขนาด 3 นิ้ว สีดำ","เทปกาว","ม้วน",28],["4180000086","เทปกาวผ้า ขนาด 3 นิ้ว สีแดง","เทปกาว","ม้วน",28],["4180000087","เทปกาวผ้า ขนาด 3 นิ้ว สีน้ำเงิน","เทปกาว","ม้วน",28],["4180000088","เทปกาวผ้า ขนาด 3 นิ้ว สีเหลือง","เทปกาว","ม้วน",28],["4180000089","เทปกาวผ้า ขนาด 3 นิ้ว สีเขียว","เทปกาว","ม้วน",28],["4180000090","เทปกาวย่น แกน 3 นิ้ว ขนาด 18 mm.","เทปกาว","ม้วน",29],["4180000091","เทปกาวย่น แกน 3 นิ้ว ขนาด 48 mm.","เทปกาว","ม้วน",29],["4180000093","ลวดเสียบกระดาษ No.0","อุปกรณ์สำนักงาน","กล่อง (10 กล่อง/แพ็ค)",30],["4180000094","ลวดเสียบกระดาษ No.1","อุปกรณ์สำนักงาน","กล่อง (10 กล่อง/แพ็ค)",30],["4180000105","หมึกเติมเครื่องตีเบอร์ (สีดำ)","อุปกรณ์สำนักงาน","ขวด",30],["4180000106","หมึกเติมเครื่องตีเบอร์ (สีน้ำเงิน)","อุปกรณ์สำนักงาน","ขวด",30],["4180000251","หมึกเติมเครื่องตีเบอร์ (สีแดง)","อุปกรณ์สำนักงาน","ขวด",30],["4180000092","กาวแท่ง","อุปกรณ์สำนักงาน","แท่ง",30],["4180000100","หมึกเติมแท่นประทับ (สีน้ำเงิน)","อุปกรณ์สำนักงาน","ขวด",30],["4180000101","หมึกเติมแท่นประทับ (สีแดง)","อุปกรณ์สำนักงาน","ขวด",30],["4180000102","หมึกเติมไวท์บอร์ด (สีน้ำเงิน)","อุปกรณ์สำนักงาน","ขวด",30],["4180000103","หมึกเติมไวท์บอร์ด (สีดำ)","อุปกรณ์สำนักงาน","ขวด",30],["4180000104","หมึกเติมไวท์บอร์ด (สีแดง)","อุปกรณ์สำนักงาน","ขวด",30],["4180000108","แท่นประทับตรา 1 ช่อง (สีน้ำเงิน)","อุปกรณ์สำนักงาน","แท่น",30],["4180000109","แท่นประทับตรา 1 ช่อง (สีแดง)","อุปกรณ์สำนักงาน","แท่น",30],["4180000095","คลิปหนีบกระดาษ ขนาด 51 mm. No.108","อุปกรณ์สำนักงาน","กล่อง",31],["4180000096","คลิปหนีบกระดาษ ขนาด 41 mm. No.109","อุปกรณ์สำนักงาน","กล่อง",31],["4180000097","คลิปหนีบกระดาษ ขนาด 32 mm. No.110","อุปกรณ์สำนักงาน","กล่อง",31],["4180000098","คลิปหนีบกระดาษ ขนาด 25 mm. No.111","อุปกรณ์สำนักงาน","กล่อง",31],["4180000099","คลิปหนีบกระดาษ ขนาด 19 mm. No.112","อุปกรณ์สำนักงาน","กล่อง",31],["4180000113","คลิปบอร์ดพลาสติก ขนาด A4","อุปกรณ์สำนักงาน","อัน",32],["4180000114","คลิปบอร์ดพลาสติก ขนาด A5","อุปกรณ์สำนักงาน","อัน",32],["4180000117","ตาไก่","อุปกรณ์สำนักงาน","กล่อง",32],["4180000126","แผ่นพลาสติกทำปก ขนาด A4","อุปกรณ์สำนักงาน","100 แผ่น/แพ็ค",32],["4180000115","อินเด็กซ์พลาสติก (12 หยัก)","อุปกรณ์สำนักงาน","1 ชุด (12 แผ่น)",32],["4180000127","เหล็กเสียบบิล","อุปกรณ์สำนักงาน","อัน",32],["4180000181","กระดาษคาร์บอนดำ","อุปกรณ์สำนักงาน","แผ่น",33],["4180000222","พลาสติกเคลือบบัตร ขนาด A4","อุปกรณ์สำนักงาน","100 แผ่น/แพ็ค",33],["4180000224","กระดาษบวกเลข เทอร์มอล (57x80)","อุปกรณ์สำนักงาน","ม้วน",33],["4180000223","กระดาษบวกเลข เทอร์มอล (57x50)","อุปกรณ์สำนักงาน","ม้วน",33],["4180000252","พลาสติกเคลือบบัตร 250 ไมครอน 70 x 100 mm","อุปกรณ์สำนักงาน","100 แผ่น/แพ็ค",33],["4180000258","กระดาษบวกเลข เทอร์มอล (80x80)","อุปกรณ์สำนักงาน","ม้วน",33],["4180000148","ขี้ผึ้งนับธนบัตร แบบตลับ","อุปกรณ์สำนักงาน","ตลับ",34],["4180000154","ที่ถอดลวดเย็บกระดาษ (แบบคีม)","อุปกรณ์สำนักงาน","อัน",34],["4180000225","บิลเงินสดคาร์บอนในตัว","อุปกรณ์สำนักงาน","เล่ม",34],["4180000231","แท่นประทับตรา 2 ช่อง (น้ำเงิน/แดง)","อุปกรณ์สำนักงาน","แท่น",34],["4180000155","กรรไกรตัดกระดาษ ขนาด 8\"","อุปกรณ์สำนักงาน","เล่ม",34],["4180000239","ซองใส่ CD ชนิดกระดาษ","อุปกรณ์สำนักงาน","50 ซอง/แพ็ค",34],["4180000150","เครื่องเจาะกระดาษ (เล็ก)","อุปกรณ์สำนักงาน","เครื่อง",35],["4180000151","เครื่องเจาะกระดาษ (ใหญ่)","อุปกรณ์สำนักงาน","เครื่อง",35],["4180000152","เครื่องเย็บกระดาษ HD-10","อุปกรณ์สำนักงาน","เครื่อง",35],["4180000153","เครื่องเย็บกระดาษ HD-50","อุปกรณ์สำนักงาน","เครื่อง",35],["4180000110","ลวดเย็บกระดาษ No.10","อุปกรณ์สำนักงาน","กล่อง",36],["4180000111","ลวดเย็บกระดาษ No.35","อุปกรณ์สำนักงาน","กล่อง",36],["4180000112","ลวดเย็บกระดาษ No.1210 FA-H","อุปกรณ์สำนักงาน","กล่อง",36],["4180000156","คัตเตอร์ ขนาด 9 mm. (ขนาดเล็ก)","อุปกรณ์สำนักงาน","ด้าม",37],["4180000157","คัตเตอร์ ขนาด 18 mm. (ขนาดใหญ่)","อุปกรณ์สำนักงาน","ด้าม",37],["4180000158","ใบมีดคัตเตอร์ ขนาด 18 mm. (ขนาดใหญ่)","อุปกรณ์สำนักงาน","6 ใบ/แพ็ค",37],["4180000159","ใบมีดคัตเตอร์ ขนาด 9 mm. (ขนาดเล็ก)","อุปกรณ์สำนักงาน","6 ใบ/แพ็ค",37],["4180000160","แท่นตัดเทปกาวใส แกน 1 นิ้ว","อุปกรณ์สำนักงาน","อัน",38],["4180000161","แท่นตัดเทปกาวใส แกน 3 นิ้ว","อุปกรณ์สำนักงาน","อัน",38],["4180000240","ลิ้นแฟ้ม (พลาสติก)","อุปกรณ์สำนักงาน","กล่อง",39],["4180000038","ลิ้นแฟ้ม (โลหะ)","อุปกรณ์สำนักงาน","กล่อง",39],["4180000129","ตรายาง \"อนุมัติ\"","ตรายาง","อัน",40],["4180000128","ตรายาง \"สำเนา\"","ตรายาง","อัน",40],["4180000136","ตรายาง \"ต้นฉบับ\"","ตรายาง","อัน",40],["4180000133","ตรายาง \"สำเนาถูกต้อง\"","ตรายาง","อัน",40],["4180000130","ตรายาง \"ยกเลิก\"","ตรายาง","อัน",40],["4180000132","ตรายาง \"สำเนาคู่ฉบับ\"","ตรายาง","อัน",41],["4180000134","ตรายาง \"ปกปิด\"","ตรายาง","อัน",41],["4180000135","ตรายาง \"ลับเฉพาะ\"","ตรายาง","อัน",41],["4180000236","ตรายาง \"ลับ\"","ตรายาง","อัน",41],["4180000131","ตรายาง \"คู่ฉบับ\"","ตรายาง","อัน",42],["4180000137","ตรายาง \"ด่วน\" หมึกในตัว","ตรายาง","อัน",42],["4180000138","ตรายาง \"ด่วนมาก\" หมึกในตัว","ตรายาง","อัน",42],["4180000140","ตรายาง \"จ่ายแล้ว\" หมึกในตัว","ตรายาง","อัน",42],["4180000139","ตรายาง \"วันที่\" หมึกในตัว (เลขอารบิก)","ตรายาง","อัน",42],["4180000141","ตรายาง \"วันที่\" หมึกในตัว (เลขไทย)","ตรายาง","อัน",42],["4180000182","ถุงกระดาษ ราชวิทยาลัยจุฬาภรณ์ (รจภ.) ขนาดเล็ก","ถุงกระดาษ","ใบ",43],["4180000184","ถุงกระดาษ ราชวิทยาลัยจุฬาภรณ์ (รจภ.) ขนาดใหญ่","ถุงกระดาษ","ใบ",44],["4180000185","ถุงกระดาษ รพ. 15x13 cm. (ขนาดเล็ก)","ถุงกระดาษ","ใบ",45],["4180000183","ถุงกระดาษ รพ. 10x7 นิ้ว (ขนาดใหญ่)","ถุงกระดาษ","ใบ",46],["4180000207","Post-It ขนาด 3x3 นิ้ว","กระดาษโน้ต","เล่ม",47],["4180000208","Post-It ขนาด 2x3 นิ้ว","กระดาษโน้ต","เล่ม",47],["4180000209","Post-It ขนาด 1.5x2 นิ้ว","กระดาษโน้ต","เล่ม",47],["4180000210","Post-It ขนาด 0.5x2 นิ้ว","กระดาษโน้ต","แพ็ค/5 เล่ม",47],["4180000145","ตะแกรงลวดเคลือบ 2 ชั้น","ตะแกรง","ชุด",48],["4180000144","ตะแกรงลวดเคลือบ (มีฝาปิด)","ตะแกรง","ชุด",48],["4180000146","ตะแกรงลวดเคลือบ 3 ชั้น","ตะแกรง","ชุด",48],["4180000255","Sticker High Alert Drug (กลาง)","สติ๊กเกอร์/ป้าย","96 ดวง/แผ่น",49],["4180000254","Sticker High Alert Drug (วงรี) 1 x 0.8 cm","สติ๊กเกอร์/ป้าย","100 ดวง/แผ่น",49],["4180000256","Sticker High Alert Drug (ใหญ่)","สติ๊กเกอร์/ป้าย","24 ดวง/แผ่น",49],["4180000215","สติ๊กเกอร์ 5x2 ซม. สีขาว แกน 1.5 นิ้ว","สติ๊กเกอร์/ป้าย","ม้วน",49],["4180000267","Sticker 5X3.5 cm","สติ๊กเกอร์/ป้าย","2,500 ดวง/ม้วน",50],["4180000268","Sticker 5X1.5 cm","สติ๊กเกอร์/ป้าย","2,500 ดวง/ม้วน",50],["4180000118","สันห่วงเข้าเล่ม ขนาด 12 mm.","สันห่วง","10 ชิ้น/แพ็ค",51],["4180000122","สันห่วงเข้าเล่ม ขนาด 32 mm.","สันห่วง","10 ชิ้น/แพ็ค",51],["4180000124","สันห่วงเข้าเล่ม ขนาด 45 mm.","สันห่วง","10 ชิ้น/แพ็ค",51],["4180000125","สันห่วงเข้าเล่ม ขนาด 51 mm.","สันห่วง","10 ชิ้น/แพ็ค",51],["4180000243","สันห่วงเข้าเล่ม ขนาด 14 mm.","สันห่วง","10 ชิ้น/แพ็ค",51]];
 const LS_KEY = 'opdmed1-stock-v1';
 const DEFAULT_EMAIL = 'sudarat.kum@cra.ac.th';
+// ปิดฟังก์ชันส่งอีเมลไว้ก่อน (ผู้ใช้เข้ามาดูรายการใกล้หมดเองในระบบ) — เปลี่ยนเป็น true เพื่อเปิดแท็บแจ้งเตือน/ตั้งค่าอีเมลและการแจ้งเตือนอัตโนมัติกลับมา
+const EMAIL_ENABLED = false;
 const PAGE_MIN = 5, PAGE_MAX = 51;
 const FREQ_FALLBACK = ['4180000189','4180000031','4180000033','4180000110','4180000069','4180000207','4180000047','4180000092','4180000095','4180000255','4180000004','4180000061'];
 const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -639,7 +684,7 @@ function defaultSettings(){
   return {email: DEFAULT_EMAIL, mode: 'mailto', ejsService: '', ejsTemplate: '', ejsKey: '', webhook: '',
           showQR: true, requester: '', dept: 'OPD MED1', pdfFirst: 5};
 }
-function defaultState(){ return {v: 1, items: defaultItems(), tx: [], alerts: [], history: [], imports: [], settings: defaultSettings()}; }
+function defaultState(){ return {v: 1, items: defaultItems(), tx: [], alerts: [], history: [], imports: [], stocktakes: [], countDraft: {}, settings: defaultSettings()}; }
 let S = null;
 let BYCODE = new Map();
 const IMG = {};          // code -> dataURL ที่ครอปจาก PDF (IndexedDB)
@@ -648,7 +693,8 @@ function reindex(){ BYCODE = new Map(S.items.map(i => [i.code, i])); }
 function normalizeState(x){
   const d = defaultState();
   const st = {...d, ...x, settings: {...d.settings, ...(x.settings || {})}};
-  for (const k of ['items','tx','alerts','history','imports']) if (!Array.isArray(st[k])) st[k] = d[k];
+  for (const k of ['items','tx','alerts','history','imports','stocktakes']) if (!Array.isArray(st[k])) st[k] = d[k];
+  if (!st.countDraft || typeof st.countDraft !== 'object' || Array.isArray(st.countDraft)) st.countDraft = {};
   return st;
 }
 function save(){
@@ -662,10 +708,12 @@ const IDB = {
   open(){
     return new Promise(res => {
       try {
+        // กันแอปค้างตอนเปิด: ถ้า IndexedDB ถูกบล็อก/ไม่ตอบใน 4 วิ ให้ทำงานต่อด้วย localStorage อย่างเดียว
+        const t = setTimeout(() => res(null), 4000);
         const r = indexedDB.open('opdmed1-stock', 1);
         r.onupgradeneeded = () => { r.result.createObjectStore('images'); r.result.createObjectStore('kv'); };
-        r.onsuccess = () => { this.db = r.result; res(this.db); };
-        r.onerror = () => res(null);
+        r.onsuccess = () => { clearTimeout(t); this.db = r.result; this.db.onversionchange = () => { this.db.close(); this.db = null; }; res(this.db); };
+        r.onerror = () => { clearTimeout(t); res(null); };
       } catch { res(null); }
     });
   },
@@ -1190,6 +1238,7 @@ function renderStock(){
   const list = filteredItems();
   const all = S.items, low = all.filter(i => statusOf(i) === 'low').length, out = all.filter(i => statusOf(i) === 'out').length;
   $('#statLine').innerHTML = `<span class="pill">แสดง <b>${list.length}</b> / ${all.length} รายการ</span><span class="pill">🟠 ใกล้หมด <b>${low}</b></span><span class="pill">🔴 หมด <b>${out}</b></span>`;
+  renderCountBanner();
   $('#grid').innerHTML = list.length ? list.map(cardHTML).join('') : `<div class="empty" style="grid-column:1/-1"><div class="e">🐰</div>ไม่พบรายการที่ตรงกับเงื่อนไข<br><button class="btn ghost sm" onclick="clearFilters()" style="margin-top:10px">ล้างตัวกรอง</button> ${$('#q').value.trim() ? `<button class="btn pink sm" onclick="createFromQuery($('#q').value)" style="margin-top:10px">➕ สร้างรายการใหม่ "${esc($('#q').value.trim().slice(0, 30))}"</button>` : ''}</div>`;
   $('#toggleQR').checked = !!S.settings.showQR;
 }
@@ -1427,6 +1476,7 @@ async function sendEmail(subject, body, it){
   openMailto(subject, body); return 'mailto';
 }
 async function lowStockAlert(it){
+  if (!EMAIL_ENABLED) return;
   const subject = `[แจ้งเตือน] วัสดุใกล้หมด: ${it.name} (คงเหลือ ${it.qty} ${baseUnit(it.unit)})`;
   const body = alertMessage([it]);
   const a = {id: uid(), ts: Date.now(), code: it.code, name: it.name, qty: it.qty, min: it.min, unit: it.unit, mode: S.settings.mode, to: S.settings.email, status: 'pending', subject, body};
@@ -1682,6 +1732,138 @@ function parseIssueDoc(text){
   return {doc, rows};
 }
 /** อ่านไฟล์ CSV/Excel → แปลงเป็นข้อความบรรทัดละรายการ แล้วใช้ parser เดียวกัน */
+
+/* =========================================================
+   STOCKTAKE (ตรวจนับ / อัปเดตยอดคงเหลือให้เป็นปัจจุบัน)
+   S.countDraft = {code: {qty?, min?}} ฉบับร่างที่ยังไม่บันทึก
+   S.stocktakes = [{id, ts, by, changes: [{code, name, from, to, minFrom, minTo}]}]
+   ========================================================= */
+function cntVal(v){ if (v === '' || v == null) return undefined; const n = parseInt(String(v).replace(/,/g, ''), 10); return isNaN(n) || n < 0 ? undefined : n; }
+function cntList(){
+  const c = $('#cntCat').value, show = $('#cntShow').value, D = S.countDraft;
+  return searchItems($('#cntQ').value).filter(i => !c || i.cat === c).filter(i => {
+    const d = D[i.code], has = d && d.qty !== undefined;
+    if (show === 'todo') return !has; if (show === 'done') return has;
+    if (show === 'diff') return d && ((has && d.qty !== i.qty) || (d.min !== undefined && d.min !== i.min));
+    return true;
+  }).sort((a, b) => (a.page || 999) - (b.page || 999) || a.code.localeCompare(b.code));
+}
+function openCount(){
+  $('#cntCat').innerHTML = '<option value="">หมวดหมู่: ทั้งหมด</option>' + [...new Set(S.items.map(i => i.cat))].sort((a, b) => a.localeCompare(b, 'th')).map(c => `<option>${esc(c)}</option>`).join('');
+  $('#cntBy').value = S.settings.requester || '';
+  $('#mCount').classList.add('open'); renderCount(); renderCountHist();
+}
+function renderCount(){
+  const list = cntList(), D = S.countDraft;
+  $('#cntTable').innerHTML = `<thead><tr><th class="c-code">รหัสพัสดุ</th><th>รายการ</th><th class="c-unit">หน่วย</th><th class="n">ในระบบ</th><th class="n">นับได้</th><th class="n">ต่าง</th><th class="n">จุดสั่งซื้อ</th></tr></thead><tbody>${list.map(i => {
+    const d = D[i.code] || {}, has = d.qty !== undefined, diff = has ? d.qty - i.qty : 0;
+    return `<tr data-code="${i.code}" class="${(has && diff) || (d.min !== undefined && d.min !== i.min) ? 'diff' : ''}">
+      <td class="small c-code">${i.code}</td><td><span class="mini-img">${imgHTML(i)}</span> ${esc(i.name)}<div class="small muted c-sub">${i.code} · ${esc(baseUnit(i.unit))}</div></td><td class="small c-unit">${esc(baseUnit(i.unit))}</td>
+      <td class="n">${i.qty}</td>
+      <td class="n"><input class="in" data-f="qty" type="number" min="0" step="1" inputmode="numeric" value="${has ? d.qty : ''}" placeholder="${i.qty}" style="width:84px"></td>
+      <td class="n small" data-diff>${has ? (diff > 0 ? '+' : '') + diff : ''}</td>
+      <td class="n"><input class="in" data-f="min" type="number" min="0" step="1" inputmode="numeric" value="${d.min !== undefined ? d.min : i.min}" style="width:70px"></td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">ไม่พบรายการ</td></tr>'}</tbody>`;
+  renderCountSum();
+}
+function renderCountSum(){
+  const D = S.countDraft, codes = Object.keys(D).filter(c => BYCODE.has(c));
+  const counted = codes.filter(c => D[c].qty !== undefined).length;
+  const changed = codes.filter(c => { const i = BYCODE.get(c), d = D[c]; return (d.qty !== undefined && d.qty !== i.qty) || (d.min !== undefined && d.min !== i.min); }).length;
+  $('#cntSum').innerHTML = `นับแล้ว <b>${counted}</b> / ${S.items.length} รายการ · ยอด/จุดสั่งซื้อเปลี่ยน <b>${changed}</b> รายการ`;
+}
+function onCountInput(e){
+  const tr = e.target.closest('tr[data-code]'), f = e.target.dataset.f; if (!tr || !f) return;
+  const code = tr.dataset.code, it = BYCODE.get(code), d = S.countDraft[code] || {};
+  const v = cntVal(e.target.value);
+  if (f === 'qty') { if (v === undefined) delete d.qty; else d.qty = v; }
+  else { if (v === undefined || v === it.min) delete d.min; else d.min = v; }
+  if (d.qty === undefined && d.min === undefined) delete S.countDraft[code]; else S.countDraft[code] = d;
+  const has = d.qty !== undefined, diff = has ? d.qty - it.qty : 0;
+  tr.querySelector('[data-diff]').textContent = has ? (diff > 0 ? '+' : '') + diff : '';
+  tr.classList.toggle('diff', !!((has && diff) || d.min !== undefined));
+  save(); renderCountSum();
+}
+function countTemplate(){
+  const rows = [['รหัสพัสดุ','รายการ','หมวดหมู่','หน่วยนับ','ยอดในระบบ','ยอดนับได้','จุดสั่งซื้อ']];
+  S.items.slice().sort((a, b) => (a.page || 999) - (b.page || 999)).forEach(i => { const d = S.countDraft[i.code] || {};
+    rows.push([i.code, i.name, i.cat, baseUnit(i.unit), i.qty, d.qty ?? '', d.min ?? i.min]); });
+  download(`OPD-MED1_แบบฟอร์มตรวจนับ_${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows), 'text/csv;charset=utf-8');
+}
+async function countFromFile(file){
+  if (!file) return;
+  try {
+    const XLSX = await loadScript(XLSX_URL, 'XLSX');
+    const wb = XLSX.read(await file.arrayBuffer(), {type: 'array'});
+    const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, raw: false, defval: ''});
+    const hi = data.findIndex(r => r.some(c => /รหัส|code/i.test(c)));
+    if (hi < 0) throw new Error('ไม่พบหัวคอลัมน์ "รหัสพัสดุ"');
+    const H = data[hi].map(String), col = re => H.findIndex(h => re.test(h));
+    const cCode = col(/รหัส|code/i), cMin = col(/จุดสั่งซื้อ|min/i);
+    let cQty = col(/นับได้|counted|count/i); if (cQty < 0) cQty = col(/คงเหลือ|จำนวน|qty/i);
+    if (cQty < 0 && cMin < 0) throw new Error('ไม่พบคอลัมน์ "ยอดนับได้" หรือ "จุดสั่งซื้อ"');
+    let n = 0, miss = 0;
+    for (const r of data.slice(hi + 1)) {
+      const code = String(r[cCode] || '').trim(); if (!code) continue;
+      const it = BYCODE.get(code); if (!it) { miss++; continue; }
+      const q = cQty >= 0 ? cntVal(r[cQty]) : undefined, m = cMin >= 0 ? cntVal(r[cMin]) : undefined;
+      if (q === undefined && (m === undefined || m === it.min)) continue;
+      const d = S.countDraft[code] || {};
+      if (q !== undefined) d.qty = q; if (m !== undefined && m !== it.min) d.min = m;
+      S.countDraft[code] = d; n++;
+    }
+    save(); renderCount();
+    toast(`นำเข้ายอดนับ ${n} รายการ` + (miss ? ` · ไม่พบรหัสในคลัง ${miss} รายการ` : '') + ' — ตรวจสอบแล้วกดบันทึก');
+  } catch (e) { toast('อ่านไฟล์ไม่สำเร็จ: ' + e.message, 'err', 6000); }
+}
+function saveCount(){
+  const by = $('#cntBy').value.trim();
+  if (!by) { $('#cntBy').focus(); return toast('กรุณาระบุชื่อผู้ตรวจนับ', 'err'); }
+  const zero = $('#cntZero').checked, D = S.countDraft, changes = [];
+  for (const it of S.items) {
+    const d = D[it.code] || {};
+    const to = d.qty !== undefined ? d.qty : zero ? 0 : it.qty, minTo = d.min !== undefined ? d.min : it.min;
+    if (to !== it.qty || minTo !== it.min) changes.push({code: it.code, name: it.name, from: it.qty, to, minFrom: it.min, minTo});
+  }
+  const counted = Object.keys(D).filter(c => BYCODE.has(c) && D[c].qty !== undefined).length;
+  if (!changes.length && !counted) return toast('ยังไม่ได้กรอกยอดนับ', 'err');
+  if (!confirm(`บันทึกยอดตรวจนับ?\n• นับแล้ว ${counted} รายการ\n• ยอดคงเหลือ/จุดสั่งซื้อจะเปลี่ยน ${changes.length} รายการ` + (zero ? '\n• รายการที่ไม่ได้กรอกจะถูกตั้งเป็น 0' : ''))) return;
+  for (const c of changes) { const it = BYCODE.get(c.code); it.qty = c.to; it.min = c.minTo; }
+  S.stocktakes.unshift({id: uid(), ts: Date.now(), by, counted, changes});
+  S.countDraft = {}; S.settings.requester = by; $('#cntZero').checked = false;
+  save(); renderCount(); renderCountHist(); refreshAll(); fillSettings();
+  toast(`บันทึกยอดตรวจนับแล้ว (เปลี่ยน ${changes.length} รายการ)`);
+}
+function renderCountHist(){
+  $('#cntHistCount').textContent = S.stocktakes.length;
+  $('#cntHist').innerHTML = S.stocktakes.length ? `<table class="t"><thead><tr><th>วันที่</th><th>ผู้ตรวจนับ</th><th class="n">นับ</th><th class="n">เปลี่ยน</th><th></th></tr></thead><tbody>${S.stocktakes.map((x, k) => `
+    <tr><td class="small">${fmtDT(x.ts)}</td><td>${esc(x.by)}</td><td class="n">${x.counted}</td><td class="n">${x.changes.length}</td>
+    <td>${k === 0 ? `<button class="btn ghost sm" data-undo-count="${x.id}">↩️ ยกเลิกครั้งล่าสุด</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">ยังไม่มีประวัติ</p>';
+}
+function undoCount(id){
+  const x = S.stocktakes[0]; if (!x || x.id !== id) return;
+  if (!confirm(`ยกเลิกการตรวจนับเมื่อ ${fmtDT(x.ts)} และคืนยอดเดิม ${x.changes.length} รายการ?`)) return;
+  for (const c of x.changes) { const it = BYCODE.get(c.code); if (it) { it.qty = c.from; it.min = c.minFrom; } }
+  S.stocktakes.shift(); save(); renderCount(); renderCountHist(); refreshAll(); fillSettings(); toast('ยกเลิกการตรวจนับแล้ว');
+}
+function renderCountBanner(){
+  const b = $('#countBanner'); if (!b) return;
+  const show = !S.stocktakes.length;
+  b.classList.toggle('hidden', !show);
+  if (show) b.innerHTML = `<span>⚠️ ยอดคงเหลือ/จุดสั่งซื้อตอนนี้เป็น<b>ตัวเลขตัวอย่าง</b> — ตรวจนับและอัปเดตยอดจริงก่อนเริ่มใช้งาน</span><button class="btn pink sm" data-open-count>📋 เริ่มตรวจนับ</button>`;
+}
+function wireCount(){
+  document.addEventListener('click', e => { if (e.target.closest('[data-open-count]')) { $('#moreMenu').classList.add('hidden'); openCount(); } });
+  $('#cntTable').addEventListener('change', onCountInput);
+  $('#cntTable').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[data-f="qty"]')) { e.preventDefault(); const all = $$('#cntTable input[data-f="qty"]'); const n = all[all.indexOf(e.target) + 1]; e.target.dispatchEvent(new Event('change', {bubbles: true})); if (n) { n.focus(); n.select(); } } });
+  ['#cntQ', '#cntCat', '#cntShow'].forEach(s => $(s).addEventListener(s === '#cntQ' ? 'input' : 'change', renderCount));
+  $('#cntTemplate').addEventListener('click', countTemplate);
+  $('#cntFile').addEventListener('change', e => { countFromFile(e.target.files[0]); e.target.value = ''; });
+  $('#cntFillSys').addEventListener('click', () => { let n = 0; for (const i of cntList()) { const d = S.countDraft[i.code] || {}; if (d.qty === undefined) { d.qty = i.qty; S.countDraft[i.code] = d; n++; } } save(); renderCount(); toast(`ใช้ยอดในระบบกับ ${n} รายการที่แสดงอยู่`); });
+  $('#cntClear').addEventListener('click', () => { if (!Object.keys(S.countDraft).length || !confirm('ล้างยอดที่กรอกไว้ทั้งหมด (ยังไม่บันทึก)?')) return; S.countDraft = {}; save(); renderCount(); });
+  $('#cntSave').addEventListener('click', saveCount);
+  $('#cntHist').addEventListener('click', e => { const b = e.target.closest('[data-undo-count]'); if (b) undoCount(b.dataset.undoCount); });
+}
+
 async function sheetToRows(file){
   const XLSX = await loadScript(XLSX_URL, 'XLSX');
   const wb = XLSX.read(await file.arrayBuffer(), {type: 'array'});
@@ -1848,6 +2030,7 @@ function undoImport(id){
   save(); toast('ยกเลิกเอกสารแล้ว'); renderImpHist(); $('#impHistCount').textContent = S.imports.length; afterDataChange();
 }
 function wireImport(){
+  wireCount();
   $$('[data-open-import]').forEach(b => b.addEventListener('click', openImport));
   $('#impModes').addEventListener('click', e => { const b = e.target.closest('[data-imp]'); if (b) setImpMode(b.dataset.imp); });
   $('#impFile').addEventListener('change', e => { impFromFiles(e.target.files); e.target.value = ''; });
@@ -1954,6 +2137,7 @@ function fillSettings(){
   $('#sEjsKey').value = s.ejsKey; $('#sWebhook').value = s.webhook; $('#sRequester').value = s.requester; $('#sDept').value = s.dept;
   $('#pdfFirst').value = s.pdfFirst; $('#sItemCount').textContent = S.items.length; $('#sTxCount').textContent = S.tx.length;
   toggleEmailCfg();
+  $('#sLastCount').textContent = S.stocktakes.length ? `${fmtDT(S.stocktakes[0].ts)} โดย ${S.stocktakes[0].by}` : 'ยังไม่เคย';
 }
 function toggleEmailCfg(){ const m = $('#sMode').value; $('#cfgEmailjs').classList.toggle('hidden', m !== 'emailjs'); $('#cfgWebhook').classList.toggle('hidden', m !== 'webhook'); }
 function saveEmailSettings(){
@@ -2128,6 +2312,7 @@ function wire(){
   await IDB.open();
   await loadState();
   Object.assign(IMG, await IDB.all());
+  if (!EMAIL_ENABLED) $$('[data-tab="alerts"], #emailPanel').forEach(el => el.classList.add('hidden'));
   fillFilterSelects(); renderChips(); wire(); renderStock(); updateAlertDot(); fillSettings();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 })();

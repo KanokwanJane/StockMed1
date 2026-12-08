@@ -14,6 +14,9 @@ Single-file web app: ทุกอย่างอยู่ใน `index.html` (HT
 - `SYN` — คำพ้องสำหรับ smart search
 - ตัวถอด QR: `BarcodeDetector` → `jsQR` (CDN) แบบ multi-scale + ปรับคอนทราสต์
 - นำเข้าใบรับเข้า: `parseIssueDoc()` แยกรหัส 10 หลัก/จำนวนจากข้อความ SAP, `commitImport()` เขียนลง `S.imports` + tx 'in', `undoImport()` ย้อนกลับ
+- ตรวจนับ: `S.countDraft` (ฉบับร่าง `{code:{qty?,min?}}`) → `saveCount()` เขียน `S.stocktakes` (เก็บ from/to ไว้ undo) — ไม่สร้าง tx เพื่อไม่ให้ปนกับยอดเบิก/รับในแดชบอร์ด
+- `EMAIL_ENABLED = false` ปิดแท็บแจ้งเตือน/ตั้งค่าอีเมลและ `lowStockAlert()` ไว้ (โค้ดอีเมลยังอยู่ครบ)
+- `IDB.open()` มี timeout 4 วิ — ถ้า IndexedDB ค้าง แอปยังเปิดได้ด้วย localStorage
 - สร้างรายการใหม่: `openItem(code, prefill, onSaved)` — `createFromQuery()` (ค้นหา/สแกน) และ `createFromImport()` (แถวใบรับเข้า)
 
 ## กฎ
