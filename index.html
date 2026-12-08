@@ -443,7 +443,7 @@ pre.code{background:#1f2933;color:#e6edf5;border-radius:14px;padding:12px;overfl
           <button class="btn ghost sm" id="btnStockCSV">⬇️ สต็อกทั้งหมด CSV</button>
           <button class="btn danger sm" id="btnReset">♻️ รีเซ็ตกลับเป็นค่าเริ่มต้นทั้งหมด</button>
         </div>
-        <p class="muted small">ยอดคงเหลือเริ่มต้นและจุดสั่งซื้อในค่าเริ่มต้นเป็นตัวเลขตัวอย่าง (แคตตาล็อกไม่มีข้อมูลนี้) ใช้ 📋 ตรวจนับสต็อก เพื่อใส่ยอดจริงทีละหลายรายการ หรือแก้ทีละรายการที่ปุ่ม ✏️ บนการ์ดสินค้า</p>
+        <p class="muted small">ยอดคงเหลือเริ่มต้นเป็น 0 และจุดสั่งซื้อเริ่มต้นเป็นค่าประมาณ (แคตตาล็อกไม่มีข้อมูลนี้) ใช้ 📋 ตรวจนับสต็อก เพื่อใส่ยอดจริงทีละหลายรายการ หรือแก้ทีละรายการที่ปุ่ม ✏️ บนการ์ดสินค้า</p>
       </div>
     </div>
   </section>
@@ -675,16 +675,16 @@ function baseUnit(u){
 /* ================= state ================= */
 function defaultItems(){
   return CATALOG.map(([code, name, cat, unit, page]) => {
-    const h = hash(code);
     const min = /รีม|แพ็ค|ม้วน|กล่อง/.test(unit) ? 5 : 3;
-    return {code, name, cat, unit, page, qty: 2 + (h % 34), min};
+    // ยอดเริ่มต้นเป็น 0 ทั้งหมด — ใส่ยอดจริงด้วย 📋 ตรวจนับสต็อก (เดิมเป็นเลขตัวอย่างจาก hash รหัส)
+    return {code, name, cat, unit, page, qty: 0, min};
   });
 }
 function defaultSettings(){
   return {email: DEFAULT_EMAIL, mode: 'mailto', ejsService: '', ejsTemplate: '', ejsKey: '', webhook: '',
           showQR: true, requester: '', dept: 'OPD MED1', pdfFirst: 5};
 }
-function defaultState(){ return {v: 1, items: defaultItems(), tx: [], alerts: [], history: [], imports: [], stocktakes: [], countDraft: {}, settings: defaultSettings()}; }
+function defaultState(){ return {v: 2, items: defaultItems(), tx: [], alerts: [], history: [], imports: [], stocktakes: [], countDraft: {}, settings: defaultSettings()}; }
 let S = null;
 let BYCODE = new Map();
 const IMG = {};          // code -> dataURL ที่ครอปจาก PDF (IndexedDB)
@@ -695,6 +695,8 @@ function normalizeState(x){
   const st = {...d, ...x, settings: {...d.settings, ...(x.settings || {})}};
   for (const k of ['items','tx','alerts','history','imports','stocktakes']) if (!Array.isArray(st[k])) st[k] = d[k];
   if (!st.countDraft || typeof st.countDraft !== 'object' || Array.isArray(st.countDraft)) st.countDraft = {};
+  // v1 → v2: ล้างยอดตัวอย่างเดิมเป็น 0 (ถ้ายังไม่เคยตรวจนับ) เพื่อเริ่มใช้ด้วยยอดจริง
+  if ((x.v || 1) < 2) { if (!st.stocktakes.length) st.items.forEach(i => { i.qty = 0; }); st.v = 2; }
   return st;
 }
 function save(){
@@ -1849,7 +1851,7 @@ function renderCountBanner(){
   const b = $('#countBanner'); if (!b) return;
   const show = !S.stocktakes.length;
   b.classList.toggle('hidden', !show);
-  if (show) b.innerHTML = `<span>⚠️ ยอดคงเหลือ/จุดสั่งซื้อตอนนี้เป็น<b>ตัวเลขตัวอย่าง</b> — ตรวจนับและอัปเดตยอดจริงก่อนเริ่มใช้งาน</span><button class="btn pink sm" data-open-count>📋 เริ่มตรวจนับ</button>`;
+  if (show) b.innerHTML = `<span>⚠️ ยอดคงเหลือยังเป็น <b>0</b> ทุกรายการ — ตรวจนับและใส่ยอดจริงก่อนเริ่มใช้งาน</span><button class="btn pink sm" data-open-count>📋 เริ่มตรวจนับ</button>`;
 }
 function wireCount(){
   document.addEventListener('click', e => { if (e.target.closest('[data-open-count]')) { $('#moreMenu').classList.add('hidden'); openCount(); } });
