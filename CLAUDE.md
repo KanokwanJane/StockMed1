@@ -13,6 +13,8 @@ Single-file web app: ทุกอย่างอยู่ใน `index.html` (HT
 - `DRAW` + `KIND_RULES` — ภาพ SVG แต่ละประเภท เลือกตาม regex ของชื่อ (ลำดับใน `KIND_RULES` สำคัญ)
 - `SYN` — คำพ้องสำหรับ smart search
 - ตัวถอด QR: `BarcodeDetector` → `jsQR` (CDN) แบบ multi-scale + ปรับคอนทราสต์
+- นำเข้าใบรับเข้า: `parseIssueDoc()` แยกรหัส 10 หลัก/จำนวนจากข้อความ SAP, `commitImport()` เขียนลง `S.imports` + tx 'in', `undoImport()` ย้อนกลับ
+- สร้างรายการใหม่: `openItem(code, prefill, onSaved)` — `createFromQuery()` (ค้นหา/สแกน) และ `createFromImport()` (แถวใบรับเข้า)
 
 ## กฎ
 
